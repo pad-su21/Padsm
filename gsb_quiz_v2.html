@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSB Standards Quiz — v2</title>
+<style>
+  :root{--bg:#0b0f14;--card:#141a21;--ink:#e8f0ff;--muted:#9bb0c5;--accent:#22d3ee;--wrong:#ef4444;--right:#22c55e;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 800px at 70% -10%,#192230,transparent),var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);}
+  .wrap{max-width:760px;margin:24px auto;padding:16px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid #1f2937;border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h1{font-size:clamp(22px,3vw,28px);margin:0 0 8px}
+  p.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+  .progress{height:8px;background:#0f1720;border-radius:999px;overflow:hidden;margin:14px 0 8px}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#34d399);transition:width .35s ease}
+  .q{font-size:clamp(18px,2.6vw,22px);margin:6px 0 14px;line-height:1.5}
+  .grid{display:grid;gap:10px}
+  .opt{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid #1f2937;border-radius:14px;padding:12px 14px;cursor:pointer;transition:.15s transform,.2s border-color}
+  .opt:active{transform:scale(.99)}
+  .opt[data-picked="true"]{border-color:#334155}
+  .opt.right{border-color:var(--right);background:linear-gradient(180deg,#0d1b14,#0a1210)}
+  .opt.wrong{border-color:var(--wrong);background:linear-gradient(180deg,#1b0d0d,#120a0a)}
+  .opt .dot{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid #314256;margin-top:2px}
+  .opt.right .dot{border-color:var(--right);background:rgba(34,197,94,.2)}
+  .opt.wrong .dot{border-color:var(--wrong);background:rgba(239,68,68,.2)}
+  .actions{display:flex;gap:10px;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+  button{appearance:none;border:1px solid #1f2937;background:#0f1720;color:var(--ink);padding:10px 14px;border-radius:12px;cursor:pointer}
+  button.primary{background:linear-gradient(90deg,#0891b2,#0ea5e9);border-color:#0ea5e9}
+  button.ghost{background:transparent}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:#0f1720;border:1px solid #1f2937;padding:6px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+  footer{margin-top:14px;color:var(--muted);font-size:12px}
+  .score{font-size:24px;margin:6px 0 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>มาตรฐาน GSB — เกมทายข้อที่ถูกต้อง (v2)</h1>
+    <p class="sub">11 คำถาม · 1 ถูก 3 หลอก (หลอกแบบขำๆ) · เล่นออฟไลน์ได้</p>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="pill"><span id="step">1/11</span> · <span id="status">เลือกคำตอบที่ถูกต้อง</span></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button id="prevBtn" class="ghost">ย้อนกลับ</button>
+      <div style="flex:1"></div>
+      <button id="checkBtn">ตรวจคำตอบ</button>
+      <button id="nextBtn" class="primary">ข้อต่อไป</button>
+    </div>
+    <div id="result" style="display:none;margin-top:10px"></div>
+    <footer>
+      เคล็ดลับ: แตะ <b>บันทึกไฟล์ผลลัพธ์</b> เพื่อดาวน์โหลดสรุปคะแนน (.txt) หรือแชร์ไฟล์นี้ให้ใครก็เล่นได้ทันที
+      <div class="actions" style="margin-top:8px">
+        <button id="saveBtn">บันทึกไฟล์ผลลัพธ์</button>
+        <button id="restartBtn" class="ghost">เริ่มใหม่</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+const bank = [
+  {
+    id: 1,
+    question: "ข้อ 1 — เลือกหัวข้อที่ถูกต้องตามมาตรฐาน GSB",
+    correct: "การต้อนรับแบบเครือพญาไท-เปาโล",
+    decoys: ["การต้อนรับด้วยสติกเกอร์ไลน์อย่างเดียว","การต้อนรับแบบยืนมองเฉยๆ แล้วเท่","การต้อนรับด้วยการวาร์ปไปอวกาศ 5 วินาที"],
+  },
+  {
+    id: 2,
+    question: "ข้อ 2 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การต้อนรับทางโทรศัพท์",
+    decoys: ["การต้อนรับทางโทรเลขนกพิราบ","การต้อนรับผ่านสัญญาณควัน 5G","การต้อนรับด้วยเต้นชาเลนจ์"],
+  },
+  {
+    id: 3,
+    question: "ข้อ 3 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การรับเรื่องร้องเรียนจากผู้รับบริการ",
+    decoys: ["การรับเรื่องเมนูหมูกระทะประจำสัปดาห์","การรับเรื่องฝันเมื่อคืนของพนักงาน","การรับเรื่องทายผลพรีเมียร์ลีก"],
+  },
+  {
+    id: 4,
+    question: "ข้อ 4 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การส่งต่อผู้รับบริการ",
+    decoys: ["การส่งต่อมีมในกลุ่มไลน์","การส่งต่อด้วยโดรนบนดาดฟ้า (ห้ามลง)","การส่งต่อด้วยจดหมายผูกลูกโป่ง"],
+  },
+  {
+    id: 5,
+    question: "ข้อ 5 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การให้ข้อมูลและข่าวสาร",
+    decoys: ["การให้สูตรลับชานมไข่มุก","การให้สปอยล์ซีรีส์ตอนจบ","การให้ดวงวันนี้จากหมอดู AI"],
+  },
+  {
+    id: 6,
+    question: "ข้อ 6 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การใช้พื้นที่ที่ร่วมกับผู้รับบริการ",
+    decoys: ["การใช้พื้นที่สำหรับเต้นคัฟเวอร์ทั้งวัน","การใช้พื้นที่เลี้ยงไดโนเสาร์จำลอง","การใช้พื้นที่ทำคาเฟ่แมวชั่วคราวทุกชั่วโมง"],
+  },
+  {
+    id: 7,
+    question: "ข้อ 7 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การสร้างบรรยากาศที่อบอุ่น",
+    decoys: ["การสร้างบรรยากาศพายุหิมะปลอม","การสร้างบรรยากาศคอนเสิร์ตร็อค 120 เดซิเบล","การสร้างบรรยากาศเงียบกริบแบบห้องสอบ"],
+  },
+  {
+    id: 8,
+    question: "ข้อ 8 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "บุคลิกภาพและการให้เกียรติผู้รับบริการ",
+    decoys: ["บุคลิกภาพสั่งการแบบผู้คุมดันเจี้ยน","บุคลิกภาพสายตาเหยี่ยวสแกนทุกคน","บุคลิกภาพ 'ง่วงแต่น่ารัก' ตลอดกะ"],
+  },
+  {
+    id: 9,
+    question: "ข้อ 9 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การสรุปบริการและการส่งผู้รับบริการ",
+    decoys: ["การสรุปด้วยมุกตลกหนึ่งนาทีแล้วจบ","การส่งผู้รับบริการด้วยพรมวิเศษ (จำลอง)","การสรุปด้วยกราฟเส้นไร้ข้อมูล"],
+  },
+  {
+    id: 10,
+    question: "ข้อ 10 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การให้บริการที่เกินความคาดหมาย",
+    decoys: ["การให้บริการแบบพอดี๊พอดี ไม่เกินไม่ขาด","การให้บริการแบบ 'เดี๋ยวค่อยทำ'","การให้บริการแจกคูปองยิ้มฟรี 1 ครั้ง"],
+  },
+  {
+    id: 11,
+    question: "ข้อ 11 — เลือกหัวข้อที่ถูกต้อง",
+    correct: "การให้บริการผู้รับบริการต่างวัฒนธรรม",
+    decoys: ["การให้บริการด้วยภาษาเอเลี่ยนเท่านั้น","การให้บริการด้วยท่าเต้นสื่อสารสากล","การให้บริการด้วยโหมดกวีนิพนธ์ของตัวแปลภาษาเสมอ"],
+  },
+];
+
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+const questions = bank.map(q=>({ ...q, options: shuffle([{text:q.correct,correct:true}, ...q.decoys.map(t=>({text:t,correct:false}))]), picked:null, checked:false }));
+
+let index=0, score=0, finished=false;
+const $ = (id)=>document.getElementById(id);
+const els = {quiz:$('quiz'),bar:$('bar'),step:$('step'),status:$('status'),result:$('result'),prevBtn:$('prevBtn'),nextBtn:$('nextBtn'),checkBtn:$('checkBtn'),restartBtn:$('restartBtn'),saveBtn:$('saveBtn')};
+
+function render(){
+  const q=questions[index];
+  els.quiz.innerHTML = `
+    <div class="q">${q.question}</div>
+    <div class="grid">
+      ${q.options.map((o,i)=>`
+        <div class="opt ${q.checked?(o.correct?'right':(q.picked===i?'wrong':'')):''}" data-i="${i}" role="button" tabindex="0">
+          <div class="dot"></div><div>${o.text}</div>
+        </div>`).join('')}
+    </div>`;
+  [...els.quiz.querySelectorAll('.opt')].forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(q.checked) return;
+      q.picked=Number(el.dataset.i);
+      [...els.quiz.querySelectorAll('.opt')].forEach(o=>o.dataset.picked='false');
+      el.dataset.picked='true';
+    });
+  });
+  els.step.textContent=`${index+1}/${questions.length}`;
+  els.bar.style.width=`${(index/questions.length)*100}%`;
+  els.status.textContent=q.checked?(q.options[q.picked]?.correct?'ถูกต้อง':'ยังไม่ถูกต้อง'):'เลือกคำตอบที่ถูกต้อง';
+  els.prevBtn.disabled=index===0;
+  els.nextBtn.textContent=index===questions.length-1?(finished?'เล่นอีกครั้ง':'ข้อสุดท้าย ▶'):'ข้อต่อไป ▶';
+  els.result.style.display=finished?'block':'none';
+}
+
+function check(){
+  const q=questions[index];
+  if(q.picked==null){ alert('เลือกคำตอบก่อนนะ'); return; }
+  if(q.checked) return;
+  q.checked=true;
+  if(q.options[q.picked].correct) score++;
+  render();
+}
+
+function next(){
+  if(index<questions.length-1){ index++; render(); }
+  else{
+    finished=true;
+    els.bar.style.width='100%';
+    els.status.textContent='จบการทดสอบ';
+    const pct=Math.round((score/questions.length)*100);
+    els.result.innerHTML=`<div class="score">คะแนนรวม: ${score}/${questions.length} (${pct}%)</div><div style="color:var(--muted)">แตะ "บันทึกไฟล์ผลลัพธ์" เพื่อดาวน์โหลดสรุปคะแนน</div>`;
+    render();
+  }
+}
+function prev(){ if(index>0){ index--; render(); } }
+function restart(){ questions.forEach(q=>{ q.picked=null; q.checked=false; q.options=shuffle(q.options); }); index=0; score=0; finished=false; render(); }
+function save(){
+  const ts=new Date().toISOString().replace('T',' ').slice(0,19);
+  const lines=[`GSB Standards Quiz v2 — ผลลัพธ์`,`เวลา: ${ts}`,`คะแนน: ${score}/${questions.length}`,'',...questions.map(q=>{
+    const picked=q.picked!=null?q.options[q.picked].text:'(ยังไม่เลือก)';
+    return `ข้อ ${q.id}: ${q.correct}\n  ของคุณ: ${picked}\n  เฉลย: ${q.correct}\n`;
+  })];
+  const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='gsb-quiz-result.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+els.prevBtn.addEventListener('click',prev);
+els.nextBtn.addEventListener('click',()=>{ if(!questions[index].checked) check(); next(); });
+els.checkBtn.addEventListener('click',check);
+els.restartBtn.addEventListener('click',restart);
+els.saveBtn.addEventListener('click',save);
+render();
+</script>
+</body>
+</html>
